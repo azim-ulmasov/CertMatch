@@ -1,0 +1,8 @@
+{
+  "name": "CertMatch",
+  "description": "Ace your high-stakes exams with CertMatch. Your AI Co-Pilot for IELTS, USMLE, and Professional Certification preparation.",
+  "requestFramePermissions": [
+    "microphone",
+    "camera"
+  ]
+}
