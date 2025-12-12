@@ -2,9 +2,17 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#0f172a" />
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <title>CertMatch | AI Certification Network</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="/manifest.json">
+    <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/4712/4712109.png">
+
+    <script src="https://cdn.tailwindcss.com?plugins=typography"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
       body { font-family: 'Inter', sans-serif; }
@@ -15,6 +23,13 @@
       .chat-scroll::-webkit-scrollbar { width: 6px; }
       .chat-scroll::-webkit-scrollbar-track { background: #1E293B; }
       .chat-scroll::-webkit-scrollbar-thumb { background: #475569; border-radius: 3px; }
+
+      /* Force prose text visibility in dark modal */
+      .prose-custom { color: #e2e8f0 !important; }
+      .prose-custom h1, .prose-custom h2, .prose-custom h3, .prose-custom h4 { color: #f8fafc !important; }
+      .prose-custom strong { color: #fff !important; }
+      .prose-custom code { color: #e2e8f0 !important; background: #1e293b; padding: 2px 4px; border-radius: 4px; }
+      .prose-custom ul > li::marker { color: #94a3b8 !important; }
 
       @keyframes messageSlide { 
         from { opacity: 0; transform: translateY(10px); } 
@@ -34,7 +49,7 @@
 }
 </script>
 </head>
-  <body class="bg-slate-50 text-slate-900">
+  <body class="bg-slate-50 text-slate-900 overscroll-none">
     <div id="root"></div>
   </body>
 </html>

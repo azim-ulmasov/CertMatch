@@ -6,7 +6,6 @@ import LiveRoom from './components/LiveRoom';
 
 function App() {
   const handleCertSelect = (name: string) => {
-    // In a real app, this would route to the room with context
     const demoElement = document.getElementById('demo');
     if (demoElement) {
         demoElement.scrollIntoView({ behavior: 'smooth' });

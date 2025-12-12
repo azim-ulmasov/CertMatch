@@ -1,4 +1,3 @@
-
 import { GoogleGenAI, Modality, Type, LiveServerMessage } from "@google/genai";
 import { SYSTEM_INSTRUCTIONS, MODE_INSTRUCTIONS } from "../constants";
 import { ExamContext, SessionMode, StudySource } from "../types";
@@ -488,13 +487,25 @@ export const connectLiveSession = async (
     
     let stream: MediaStream;
     try {
+        // Attempt to get user media. If video is requested but fails, we might want to fallback.
         stream = await navigator.mediaDevices.getUserMedia({ 
             audio: true, 
             video: !!videoElement // Only request video if we are using it
         });
     } catch (e) {
         console.error("Microphone/Camera access denied", e);
-        throw e;
+        // Fallback: If video failed, try audio only
+        if (videoElement) {
+             console.warn("Retrying with audio only...");
+             try {
+                stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+             } catch (innerErr) {
+                console.error("Audio also denied", innerErr);
+                throw innerErr; // Re-throw if even audio fails
+             }
+        } else {
+            throw e;
+        }
     }
 
     let nextStartTime = 0;
@@ -520,7 +531,8 @@ export const connectLiveSession = async (
                 scriptProcessor.connect(inputAudioContext.destination);
 
                 // Video Streaming Logic (Frames)
-                if (videoElement) {
+                // Only start video streaming if we actually got a video track in the stream
+                if (videoElement && stream.getVideoTracks().length > 0) {
                     videoElement.srcObject = stream;
                     videoElement.play();
                     

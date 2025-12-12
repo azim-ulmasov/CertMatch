@@ -49,7 +49,7 @@ const TechSpecs: React.FC<TechSpecsProps> = ({ isOpen, onClose }) => {
                 </div>
 
                 <div className="mt-6 pt-6 border-t border-slate-700 text-center text-xs text-slate-500">
-                    Submission for Kaggle Gemini Long Context Competition
+                    Submission for Google DeepMind Vibe Code with Gemini 3 Pro
                 </div>
             </div>
         </div>

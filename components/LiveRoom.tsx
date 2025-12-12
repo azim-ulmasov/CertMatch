@@ -24,7 +24,7 @@ type ViewMode = 'chat' | 'mock';
 
 const LiveRoom: React.FC = () => {
   const [messages, setMessages] = useState<Message[]>([
-    { id: '0', sender: 'ai', text: 'Welcome. Select a mode to begin. \n\n**💡 Tip:** Highlight any text in our chat to create a Flashcard!', type: 'text' }
+    { id: '0', sender: 'ai', text: 'Welcome to CertMatch. **No account required.** Select a mode to begin. \n\n**💡 Tip:** Highlight any text in our chat to create a Flashcard!', type: 'text' }
   ]);
   const [input, setInput] = useState('');
   const [context, setContext] = useState<ExamContext>('IELTS');
@@ -271,6 +271,7 @@ const LiveRoom: React.FC = () => {
       setShowAudioOverview(true);
       setAudioOverviewLoading(true);
       setAudioOverviewData(null);
+      setAudioOverviewData(null);
       setAudioOverviewScript("");
 
       const result = await generateAudioOverview(sourceToUse, audioFocus);
@@ -314,9 +315,21 @@ const LiveRoom: React.FC = () => {
   };
 
   const handleInviteFriend = () => {
-      const link = `https://certmatch.ai/join/${Math.random().toString(36).substring(7)}`;
-      navigator.clipboard.writeText(link);
-      addMessage({ id: Date.now().toString(), sender: 'system', text: `🔗 **Link Copied!** Waiting for peer to join...`, type: 'text' });
+      // Use the actual current URL for sharing
+      const link = window.location.href;
+      
+      if (navigator.share) {
+          navigator.share({
+              title: 'Join me on CertMatch',
+              text: 'Practice high-stakes exams with AI.',
+              url: link
+          }).then(() => {
+              addMessage({ id: Date.now().toString(), sender: 'system', text: `🔗 **Shared Successfully!**`, type: 'text' });
+          }).catch(console.error);
+      } else {
+          navigator.clipboard.writeText(link);
+          addMessage({ id: Date.now().toString(), sender: 'system', text: `🔗 **Link Copied:** ${link}`, type: 'text' });
+      }
   };
 
   const handleTranscription = (text: string, sender: 'user' | 'ai', isFinal: boolean) => {
@@ -335,6 +348,29 @@ const LiveRoom: React.FC = () => {
         return [...prev, { id: Date.now().toString(), sender: sender as any, text, type: 'text', isStreaming: !isFinal }];
       }
     });
+  };
+
+  const handleCameraToggle = async () => {
+      if (useCamera) {
+          setUseCamera(false);
+      } else {
+          try {
+              // Explicitly request both permissions now to prevent sequential prompts
+              const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+              // Permission granted. Stop streams immediately.
+              stream.getTracks().forEach(t => t.stop());
+              setUseCamera(true);
+          } catch (e) {
+              console.error("Camera/Audio permission denied", e);
+              // Check if it's specifically a NotAllowedError
+              if (e instanceof DOMException && e.name === "NotAllowedError") {
+                  alert("Permission denied. Please allow camera/microphone access in your browser address bar.");
+              } else {
+                  alert("Unable to access camera. Please check your system settings.");
+              }
+              setUseCamera(false);
+          }
+      }
   };
 
   const toggleLiveSession = async () => {
@@ -356,9 +392,14 @@ const LiveRoom: React.FC = () => {
             );
             liveSessionRef.current = await sessionPromise;
             setIsLiveConnected(true);
-        } catch (e) {
+        } catch (e: any) {
             console.error(e);
-            alert("Could not connect to microphone/camera or API.");
+            let msg = "Could not connect to session.";
+            if (e.name === "NotAllowedError" || e.message?.includes("permission")) {
+                msg = "Permission denied. Please allow microphone access to start the session.";
+            }
+            alert(msg);
+            setIsLiveConnected(false);
         }
     }
   };
@@ -384,7 +425,7 @@ const LiveRoom: React.FC = () => {
         <div className="flex justify-between items-end mb-6 text-white">
             <div>
                 <span className="text-indigo-400 font-bold tracking-widest text-xs uppercase mb-2 block">Powered by Gemini 3 Pro & Live API</span>
-                <h2 className="text-4xl font-bold">The AI Live Room</h2>
+                <h2 className="text-3xl md:text-4xl font-bold">The AI Live Room</h2>
             </div>
             <button 
                 onClick={() => setShowTechSpecs(true)}
@@ -394,10 +435,10 @@ const LiveRoom: React.FC = () => {
             </button>
         </div>
 
-        <div className="bg-slate-800 border border-slate-700 rounded-2xl shadow-2xl overflow-hidden flex flex-col md:flex-row h-[850px]">
+        <div className="bg-slate-800 border border-slate-700 rounded-2xl shadow-2xl overflow-hidden flex flex-col md:flex-row h-auto md:h-[850px] min-h-[80vh]">
           
           {/* SIDEBAR */}
-          <div className="w-full md:w-80 bg-slate-900/50 border-r border-slate-700 p-6 flex flex-col gap-6 overflow-y-auto">
+          <div className="w-full md:w-80 bg-slate-900/50 border-r border-slate-700 p-6 flex flex-col gap-6 overflow-y-auto h-auto md:h-full max-h-[300px] md:max-h-full">
             
             {/* 1. Context */}
             <div>
@@ -435,7 +476,7 @@ const LiveRoom: React.FC = () => {
 
             {/* 3. Mode (Only relevant for Chat) */}
             {activeView === 'chat' && (
-                <div className="animate-fade-in">
+                <div className="animate-fade-in hidden md:block">
                     <label className="text-xs text-slate-500 uppercase font-bold mb-2 block">3. Chat Mode</label>
                     <div className="flex flex-col gap-2">
                         <button onClick={() => setMode('pilot')} className={`text-left p-3 rounded-lg border transition-all ${mode === 'pilot' ? 'bg-indigo-600/20 border-indigo-500 text-white' : 'bg-slate-800 border-slate-600 text-slate-400'}`}>
@@ -451,15 +492,31 @@ const LiveRoom: React.FC = () => {
                 </div>
             )}
 
+            {/* Mobile Mode Selector */}
+            {activeView === 'chat' && (
+                <div className="md:hidden block">
+                    <label className="text-xs text-slate-500 uppercase font-bold mb-2 block">3. Chat Mode</label>
+                    <select 
+                        value={mode} 
+                        onChange={(e) => setMode(e.target.value as SessionMode)}
+                        className="w-full bg-slate-800 border border-slate-600 text-white text-sm rounded-lg px-3 py-2 outline-none focus:border-indigo-500 transition-colors"
+                    >
+                        <option value="pilot">✈️ Cert-Pilot (Strict)</option>
+                        <option value="partner">🤝 LearnPartner (Friendly)</option>
+                        <option value="audit_demo">📈 AI Support (Analytical)</option>
+                    </select>
+                </div>
+            )}
+
             {/* Tools (Only for Chat) */}
             {activeView === 'chat' && (
-                <div className="space-y-3 animate-fade-in">
+                <div className="space-y-3 animate-fade-in hidden md:block">
                 <label className="text-xs text-indigo-400 uppercase font-bold block">4. Tools</label>
                 
                 <div className="flex items-center justify-between p-3 bg-slate-800 rounded-lg border border-slate-700">
                         <span className="text-xs font-bold text-slate-300">📹 Enable Camera</span>
                         <button 
-                            onClick={() => setUseCamera(!useCamera)} 
+                            onClick={handleCameraToggle} 
                             className={`w-10 h-5 rounded-full relative transition-colors ${useCamera ? 'bg-green-500' : 'bg-slate-600'}`}
                         >
                             <span className={`absolute top-0.5 w-4 h-4 bg-white rounded-full transition-all ${useCamera ? 'left-5.5' : 'left-0.5'}`}></span>
@@ -506,11 +563,10 @@ const LiveRoom: React.FC = () => {
                 </div>
                 <input type="file" ref={fileInputRef} onChange={handleFileUpload} accept="audio/*" className="hidden" />
 
-                {mode === 'partner' && (
-                    <button onClick={handleInviteFriend} className="w-full text-left px-4 py-3 bg-teal-900/20 hover:bg-teal-900/30 border border-teal-700/50 rounded-lg text-xs text-teal-300 font-semibold transition-all flex items-center gap-3 animate-fade-in-up">
-                        <span>🔗</span> Invite Friend
-                    </button>
-                )}
+                {/* INVITE FRIEND - Updated with Share API logic in handler */}
+                <button onClick={handleInviteFriend} className="w-full text-left px-4 py-3 bg-teal-900/20 hover:bg-teal-900/30 border border-teal-700/50 rounded-lg text-xs text-teal-300 font-semibold transition-all flex items-center gap-3 animate-fade-in-up">
+                    <span>🔗</span> Invite Friend / Share App
+                </button>
 
                 <button onClick={handleToolCheatSheet} disabled={isTyping} className="w-full text-left px-4 py-3 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg text-xs text-slate-300 font-semibold transition-all flex items-center gap-3">
                     <span>📝</span> Vocab Cheat Sheet
@@ -519,7 +575,7 @@ const LiveRoom: React.FC = () => {
             )}
 
             {activeView === 'chat' && (
-                <div className="mt-auto animate-fade-in">
+                <div className="mt-auto animate-fade-in hidden md:block">
                     <button 
                         onClick={toggleLiveSession}
                         className={`w-full py-4 rounded-xl font-bold text-sm shadow-lg flex items-center justify-center gap-2 transition-all ${isLiveConnected ? 'bg-red-500 hover:bg-red-600 text-white animate-pulse' : 'bg-indigo-600 hover:bg-indigo-500 text-white'}`}
@@ -538,7 +594,7 @@ const LiveRoom: React.FC = () => {
           </div>
 
           {/* MAIN CONTENT AREA */}
-          <div className="flex-1 flex flex-col bg-slate-800 relative overflow-hidden">
+          <div className="flex-1 flex flex-col bg-slate-800 relative overflow-hidden h-full">
             
             {activeView === 'mock' ? (
                 // MOCK EXAM VIEW
@@ -549,7 +605,7 @@ const LiveRoom: React.FC = () => {
                 // CHAT VIEW
                 <>
                     {/* VIDEO PREVIEW */}
-                    <div className={`absolute top-6 right-6 z-20 w-48 rounded-xl overflow-hidden shadow-2xl border-2 border-slate-500 bg-black transition-all duration-500 ${isLiveConnected && useCamera ? 'opacity-100 scale-100 translate-y-0' : 'opacity-0 scale-90 -translate-y-4 pointer-events-none'}`}>
+                    <div className={`absolute top-6 right-6 z-20 w-32 md:w-48 rounded-xl overflow-hidden shadow-2xl border-2 border-slate-500 bg-black transition-all duration-500 ${isLiveConnected && useCamera ? 'opacity-100 scale-100 translate-y-0' : 'opacity-0 scale-90 -translate-y-4 pointer-events-none'}`}>
                         <div className="relative pt-[75%]">
                             <video ref={videoPreviewRef} muted playsInline className="absolute top-0 left-0 w-full h-full object-cover transform scale-x-[-1]" />
                         </div>
@@ -573,7 +629,7 @@ const LiveRoom: React.FC = () => {
                     )}
 
                     <div 
-                        className="flex-1 p-6 overflow-y-auto chat-scroll bg-slate-800/50 relative z-10"
+                        className="flex-1 p-4 md:p-6 overflow-y-auto chat-scroll bg-slate-800/50 relative z-10"
                         onMouseUp={handleMouseUp}
                     >
                         {messages.map((msg, idx) => (
@@ -586,17 +642,26 @@ const LiveRoom: React.FC = () => {
                     </div>
 
                     <div className="p-4 bg-slate-900 border-t border-slate-700 relative z-10">
+                        {/* Mobile Action Bar */}
+                        <div className="flex md:hidden gap-2 mb-2">
+                            <button onClick={toggleLiveSession} className={`flex-1 py-2 rounded-lg text-xs font-bold text-white transition-colors ${isLiveConnected ? 'bg-red-500' : 'bg-indigo-600'}`}>
+                                {isLiveConnected ? 'Stop Live' : '🎙 Start Live'}
+                            </button>
+                            <button onClick={runAudit} className="flex-1 bg-slate-700 py-2 rounded-lg text-xs font-bold text-slate-300">
+                                📊 Audit
+                            </button>
+                        </div>
                         <div className="relative">
                             <input 
                                 type="text" 
                                 value={input}
                                 onChange={(e) => setInput(e.target.value)}
                                 onKeyPress={(e) => e.key === 'Enter' && handleSend()}
-                                placeholder={isLiveConnected ? "Listening..." : "Type your response..."}
+                                placeholder={isLiveConnected ? "Listening..." : "Type response..."}
                                 disabled={isLiveConnected} 
-                                className="w-full bg-slate-800 border border-slate-600 rounded-full pl-6 pr-14 py-4 text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                                className="w-full bg-slate-800 border border-slate-600 rounded-full pl-6 pr-14 py-3 md:py-4 text-white text-sm placeholder-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                             />
-                            <button onClick={handleSend} disabled={isLiveConnected} className="absolute right-2 top-2 bottom-2 w-10 h-10 bg-indigo-600 hover:bg-indigo-500 text-white rounded-full flex items-center justify-center transition-colors shadow-lg disabled:bg-slate-700">
+                            <button onClick={handleSend} disabled={isLiveConnected} className="absolute right-2 top-1.5 bottom-1.5 w-8 h-8 md:w-10 md:h-10 bg-indigo-600 hover:bg-indigo-500 text-white rounded-full flex items-center justify-center transition-colors shadow-lg disabled:bg-slate-700">
                                 ➤
                             </button>
                         </div>
