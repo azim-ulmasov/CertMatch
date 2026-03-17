@@ -24,12 +24,12 @@ const Navbar: React.FC = () => {
   };
 
   return (
-    <nav className="fixed w-full z-50 glass-panel shadow-sm border-b border-white/50">
+    <nav className="fixed w-full z-50 glass-panel shadow-sm border-b border-white/50" aria-label="Main navigation">
       <div className="max-w-7xl mx-auto px-6 h-20 flex justify-between items-center">
-        <div className="flex items-center gap-3 cursor-pointer" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
+        <a href="#" className="flex items-center gap-3 cursor-pointer" onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); }} aria-label="CertMatch - back to top">
           <div className="w-10 h-10 bg-slate-900 rounded-lg flex items-center justify-center text-white font-bold text-xl shadow-lg shadow-indigo-500/30">C</div>
           <span className="text-xl font-bold tracking-tight text-slate-900">CertMatch</span>
-        </div>
+        </a>
         
         {/* Desktop Menu */}
         <div className="hidden md:flex space-x-8 items-center text-sm font-medium text-slate-600">
@@ -66,8 +66,8 @@ const Navbar: React.FC = () => {
              <button onClick={handleShare} className="text-slate-800 p-2 focus:outline-none">
                  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>
              </button>
-             <button onClick={() => setIsMenuOpen(!isMenuOpen)} className="text-slate-800 p-2 focus:outline-none">
-                <span className="text-2xl">{isMenuOpen ? '✕' : '☰'}</span>
+             <button onClick={() => setIsMenuOpen(!isMenuOpen)} className="text-slate-800 p-2 focus:outline-none focus:ring-2 focus:ring-indigo-500 rounded" aria-label={isMenuOpen ? 'Close menu' : 'Open menu'} aria-expanded={isMenuOpen}>
+                <span className="text-2xl" aria-hidden="true">{isMenuOpen ? '✕' : '☰'}</span>
              </button>
         </div>
       </div>

@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { marked } from 'marked';
+import React, { useState, useEffect, useRef } from 'react';
+import { safeMarkdown } from '../services/sanitize';
 
 interface AuditModalProps {
   isOpen: boolean;
@@ -10,6 +10,17 @@ interface AuditModalProps {
 
 const AuditModal: React.FC<AuditModalProps> = ({ isOpen, onClose, isLoading, result }) => {
   const [copySuccess, setCopySuccess] = useState(false);
+  const modalRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    modalRef.current?.focus();
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -37,11 +48,11 @@ const AuditModal: React.FC<AuditModalProps> = ({ isOpen, onClose, isLoading, res
   };
 
   return (
-    <div className="absolute inset-0 bg-slate-900/95 z-50 flex items-center justify-center p-6 backdrop-blur-sm animate-fade-in">
+    <div className="absolute inset-0 bg-slate-900/95 z-50 flex items-center justify-center p-6 backdrop-blur-sm animate-fade-in" role="dialog" aria-modal="true" aria-labelledby="audit-modal-title" ref={modalRef} tabIndex={-1}>
       <div className="bg-slate-800 border border-slate-700 w-full max-w-2xl rounded-2xl p-8 shadow-2xl relative flex flex-col max-h-[85vh]">
-        <button onClick={onClose} className="absolute top-4 right-4 text-slate-500 hover:text-white transition-colors">✕</button>
+        <button onClick={onClose} className="absolute top-4 right-4 text-slate-500 hover:text-white transition-colors focus:ring-2 focus:ring-indigo-500 rounded" aria-label="Close audit report"><span aria-hidden="true">✕</span></button>
         
-        <h3 className="text-2xl font-bold text-white mb-6 flex items-center gap-3">
+        <h3 id="audit-modal-title" className="text-2xl font-bold text-white mb-6 flex items-center gap-3">
             <span className="text-emerald-400 text-3xl">📊</span> 
             Session Audit Report
             <span className="text-xs font-normal bg-indigo-900 text-indigo-300 px-2 py-1 rounded ml-2 border border-indigo-700">Gemini 3 Pro + Thinking</span>
@@ -56,7 +67,7 @@ const AuditModal: React.FC<AuditModalProps> = ({ isOpen, onClose, isLoading, res
             ) : (
                 // Used prose-custom class defined in index.html to strictly enforce white/light text
                 <div className="prose prose-invert prose-custom prose-sm max-w-none">
-                     <div dangerouslySetInnerHTML={{ __html: marked.parse(result || "No report generated.") }} />
+                     <div dangerouslySetInnerHTML={{ __html: safeMarkdown(result || "No report generated.") }} />
                 </div>
             )}
         </div>

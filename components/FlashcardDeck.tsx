@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { VocabCard } from '../types';
-import { marked } from 'marked';
+import { safeMarkdown } from '../services/sanitize';
 
 interface FlashcardDeckProps {
     cards: VocabCard[];
@@ -11,24 +11,39 @@ const FlashcardDeck: React.FC<FlashcardDeckProps> = ({ cards, onClose }) => {
     const [currentIndex, setCurrentIndex] = useState(0);
     const [isFlipped, setIsFlipped] = useState(false);
 
+    const goNext = useCallback(() => {
+        setIsFlipped(false);
+        setTimeout(() => setCurrentIndex((prev) => (prev + 1) % cards.length), 200);
+    }, [cards.length]);
+
+    const goPrev = useCallback(() => {
+        setIsFlipped(false);
+        setTimeout(() => setCurrentIndex((prev) => (prev - 1 + cards.length) % cards.length), 200);
+    }, [cards.length]);
+
+    useEffect(() => {
+        const handleKeyDown = (e: KeyboardEvent) => {
+            if (e.key === 'ArrowRight') goNext();
+            else if (e.key === 'ArrowLeft') goPrev();
+            else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); setIsFlipped(f => !f); }
+            else if (e.key === 'Escape') onClose();
+        };
+        document.addEventListener('keydown', handleKeyDown);
+        return () => document.removeEventListener('keydown', handleKeyDown);
+    }, [goNext, goPrev, onClose]);
+
     if (cards.length === 0) return null;
 
     const currentCard = cards[currentIndex];
 
     const handleNext = (e: React.MouseEvent) => {
         e.stopPropagation();
-        setIsFlipped(false);
-        setTimeout(() => {
-            setCurrentIndex((prev) => (prev + 1) % cards.length);
-        }, 200);
+        goNext();
     };
 
     const handlePrev = (e: React.MouseEvent) => {
         e.stopPropagation();
-        setIsFlipped(false);
-        setTimeout(() => {
-            setCurrentIndex((prev) => (prev - 1 + cards.length) % cards.length);
-        }, 200);
+        goPrev();
     };
 
     const handleFlip = () => {
@@ -36,7 +51,7 @@ const FlashcardDeck: React.FC<FlashcardDeckProps> = ({ cards, onClose }) => {
     };
 
     return (
-        <div className="absolute inset-0 bg-slate-900/95 z-50 flex flex-col items-center justify-center p-6 backdrop-blur-sm animate-fade-in">
+        <div className="absolute inset-0 bg-slate-900/95 z-50 flex flex-col items-center justify-center p-6 backdrop-blur-sm animate-fade-in" role="dialog" aria-modal="true" aria-label="Flashcard study mode">
             {/* Header / Close */}
             <div className="absolute top-6 right-6 z-20">
                  <button onClick={onClose} className="text-slate-400 hover:text-white transition-colors bg-slate-800 rounded-full p-2">✕ Close Deck</button>
@@ -60,7 +75,7 @@ const FlashcardDeck: React.FC<FlashcardDeckProps> = ({ cards, onClose }) => {
                         <h3 className="text-4xl md:text-5xl font-extrabold text-slate-900 text-center leading-tight">
                             {currentCard.term}
                         </h3>
-                        <p className="mt-8 text-xs text-slate-400 font-medium">(Click to Flip)</p>
+                        <p className="mt-8 text-xs text-slate-400 font-medium">(Click or press Space to Flip)</p>
                     </div>
 
                     {/* BACK */}
@@ -68,7 +83,7 @@ const FlashcardDeck: React.FC<FlashcardDeckProps> = ({ cards, onClose }) => {
                         <span className="text-xs font-bold text-teal-400 uppercase tracking-widest mb-4">Definition & Context</span>
                         <div 
                             className="prose prose-invert prose-sm text-center max-w-none"
-                            dangerouslySetInnerHTML={{ __html: marked.parse(currentCard.definition) }}
+                            dangerouslySetInnerHTML={{ __html: safeMarkdown(currentCard.definition) }}
                         />
                     </div>
                 </div>

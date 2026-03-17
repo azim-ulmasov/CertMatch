@@ -1,6 +1,6 @@
 import React from 'react';
 import { Message } from '../types';
-import { marked } from 'marked';
+import { safeMarkdown } from '../services/sanitize';
 
 interface ChatBubbleProps {
   msg: Message;
@@ -10,11 +10,6 @@ const ChatBubble: React.FC<ChatBubbleProps> = ({ msg }) => {
   const isUser = msg.sender === 'user';
   const isSystem = msg.sender === 'system';
   const isGuest = msg.sender === 'guest';
-  
-  // Safe HTML rendering for markdown
-  const createMarkup = (text: string) => {
-    return { __html: marked.parse(text) };
-  };
 
   if (isSystem) {
       return (
@@ -43,7 +38,7 @@ const ChatBubble: React.FC<ChatBubbleProps> = ({ msg }) => {
             
         {/* Text Content */}
         {msg.text && (
-            <div dangerouslySetInnerHTML={createMarkup(msg.text)} />
+            <div dangerouslySetInnerHTML={{ __html: safeMarkdown(msg.text) }} />
         )}
 
         {/* Image Content (Scenario Generation) */}

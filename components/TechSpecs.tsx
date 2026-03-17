@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { TechSpec } from '../types';
 
 interface TechSpecsProps {
@@ -17,14 +17,26 @@ const TECH_SPECS: TechSpec[] = [
 ];
 
 const TechSpecs: React.FC<TechSpecsProps> = ({ isOpen, onClose }) => {
+    const modalRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        if (!isOpen) return;
+        const handleKeyDown = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') onClose();
+        };
+        document.addEventListener('keydown', handleKeyDown);
+        modalRef.current?.focus();
+        return () => document.removeEventListener('keydown', handleKeyDown);
+    }, [isOpen, onClose]);
+
     if (!isOpen) return null;
 
     return (
-        <div className="absolute inset-0 bg-slate-900/95 z-50 flex items-center justify-center p-6 backdrop-blur-sm">
+        <div className="absolute inset-0 bg-slate-900/95 z-50 flex items-center justify-center p-6 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="techspecs-title" ref={modalRef} tabIndex={-1}>
             <div className="bg-slate-800 border border-slate-700 w-full max-w-4xl rounded-2xl p-8 shadow-2xl relative flex flex-col max-h-[85vh]">
-                <button onClick={onClose} className="absolute top-4 right-4 text-slate-500 hover:text-white transition-colors">✕</button>
+                <button onClick={onClose} className="absolute top-4 right-4 text-slate-500 hover:text-white transition-colors focus:ring-2 focus:ring-indigo-500 rounded" aria-label="Close tech specs"><span aria-hidden="true">✕</span></button>
                 
-                <h3 className="text-2xl font-bold text-white mb-2 flex items-center gap-3">
+                <h3 id="techspecs-title" className="text-2xl font-bold text-white mb-2 flex items-center gap-3">
                     <span className="text-indigo-400 text-3xl">🛠️</span> 
                     Project Architecture
                 </h3>

@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { ExamContext, Message, StudySource, SessionMode, VocabCard } from '../types';
 import { SAMPLE_SOURCES } from '../constants';
 import ChatBubble from './ChatBubble';
@@ -40,8 +40,13 @@ const LiveRoom: React.FC = () => {
   const [auditLoading, setAuditLoading] = useState(false);
   const [auditResult, setAuditResult] = useState<string | null>(null);
   
-  // Flashcards
-  const [vocabDeck, setVocabDeck] = useState<VocabCard[]>([]);
+  // Flashcards - load from localStorage
+  const [vocabDeck, setVocabDeck] = useState<VocabCard[]>(() => {
+    try {
+      const saved = localStorage.getItem('certmatch-vocab-deck');
+      return saved ? JSON.parse(saved) : [];
+    } catch { return []; }
+  });
   const [showFlashcards, setShowFlashcards] = useState(false);
 
   // Audio Overview (NotebookLM)
@@ -83,9 +88,16 @@ const LiveRoom: React.FC = () => {
       if (newSources.length > 0) setActiveSourceId(newSources[0].id);
   }, [context]);
 
-  const addMessage = (msg: Message) => {
+  // Persist vocab deck to localStorage
+  useEffect(() => {
+    try {
+      localStorage.setItem('certmatch-vocab-deck', JSON.stringify(vocabDeck));
+    } catch { /* quota exceeded - ignore */ }
+  }, [vocabDeck]);
+
+  const addMessage = useCallback((msg: Message) => {
     setMessages(prev => [...prev, msg]);
-  };
+  }, []);
 
   const getActiveSourceText = () => {
       const source = sources.find(s => s.id === activeSourceId);
@@ -344,8 +356,7 @@ const LiveRoom: React.FC = () => {
         return newMsgs;
       } else {
         if (!text) return prev;
-        // @ts-ignore
-        return [...prev, { id: Date.now().toString(), sender: sender as any, text, type: 'text', isStreaming: !isFinal }];
+        return [...prev, { id: Date.now().toString(), sender, text, type: 'text' as const, isStreaming: !isFinal }];
       }
     });
   };
@@ -414,7 +425,7 @@ const LiveRoom: React.FC = () => {
   };
 
   return (
-    <section id="demo" className="py-20 bg-slate-900 relative min-h-screen flex items-center">
+    <section id="demo" className="py-20 bg-slate-900 relative min-h-screen flex items-center" aria-label="AI Live Room">
       {/* Background Ambience */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-indigo-900 rounded-full mix-blend-screen filter blur-[100px] opacity-20"></div>
@@ -628,9 +639,12 @@ const LiveRoom: React.FC = () => {
                         </div>
                     )}
 
-                    <div 
+                    <div
                         className="flex-1 p-4 md:p-6 overflow-y-auto chat-scroll bg-slate-800/50 relative z-10"
                         onMouseUp={handleMouseUp}
+                        role="log"
+                        aria-label="Chat messages"
+                        aria-live="polite"
                     >
                         {messages.map((msg, idx) => (
                             <ChatBubble key={msg.id + idx} msg={msg} />
@@ -656,13 +670,13 @@ const LiveRoom: React.FC = () => {
                                 type="text" 
                                 value={input}
                                 onChange={(e) => setInput(e.target.value)}
-                                onKeyPress={(e) => e.key === 'Enter' && handleSend()}
+                                onKeyDown={(e) => e.key === 'Enter' && handleSend()}
                                 placeholder={isLiveConnected ? "Listening..." : "Type response..."}
                                 disabled={isLiveConnected} 
                                 className="w-full bg-slate-800 border border-slate-600 rounded-full pl-6 pr-14 py-3 md:py-4 text-white text-sm placeholder-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                             />
-                            <button onClick={handleSend} disabled={isLiveConnected} className="absolute right-2 top-1.5 bottom-1.5 w-8 h-8 md:w-10 md:h-10 bg-indigo-600 hover:bg-indigo-500 text-white rounded-full flex items-center justify-center transition-colors shadow-lg disabled:bg-slate-700">
-                                ➤
+                            <button onClick={handleSend} disabled={isLiveConnected} aria-label="Send message" className="absolute right-2 top-1.5 bottom-1.5 w-8 h-8 md:w-10 md:h-10 bg-indigo-600 hover:bg-indigo-500 text-white rounded-full flex items-center justify-center transition-colors shadow-lg disabled:bg-slate-700">
+                                <span aria-hidden="true">➤</span>
                             </button>
                         </div>
                     </div>

@@ -120,9 +120,9 @@ function App() {
         <LiveRoom />
       </main>
       
-      <footer className="bg-slate-900 text-slate-500 py-12 border-t border-slate-800">
+      <footer className="bg-slate-900 text-slate-500 py-12 border-t border-slate-800" role="contentinfo">
         <div className="max-w-7xl mx-auto px-6 text-sm flex justify-between">
-            <span>&copy; 2025 CertMatch.</span>
+            <span>&copy; {new Date().getFullYear()} CertMatch.</span>
             <span>Powered by Gemini</span>
         </div>
       </footer>

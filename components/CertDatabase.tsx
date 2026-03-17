@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 import { CERT_DATA } from '../constants';
 import { CertType } from '../types';
-import { marked } from 'marked';
+import { safeMarkdown } from '../services/sanitize';
 
 interface CertDatabaseProps {
   onSelect: (name: string) => void;
@@ -47,7 +47,7 @@ const CertDatabase: React.FC<CertDatabaseProps> = ({ onSelect }) => {
                     <div className="hidden group-hover:block absolute z-20 top-full left-0 w-full mt-2 p-4 bg-slate-900 text-white text-xs rounded-xl shadow-2xl animate-fade-in-up pointer-events-none">
                         <div className="absolute -top-1 left-8 w-2 h-2 bg-slate-900 rotate-45"></div>
                         <h5 className="font-bold text-indigo-400 mb-2 uppercase tracking-wide">Quick Facts</h5>
-                        <div className="prose prose-invert prose-xs leading-relaxed" dangerouslySetInnerHTML={{ __html: marked.parse(cert.details || "") }}></div>
+                        <div className="prose prose-invert prose-xs leading-relaxed" dangerouslySetInnerHTML={{ __html: safeMarkdown(cert.details || "") }}></div>
                     </div>
                 </div>
             ))}

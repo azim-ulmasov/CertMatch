@@ -1,7 +1,7 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import { generateMockPrompt, gradeMockSubmission, generateSpeech, transcribeAudioFile } from '../services/geminiService';
-import { marked } from 'marked';
+import { safeMarkdown } from '../services/sanitize';
 import { ExamContext } from '../types';
 
 interface MockSuiteProps {
@@ -138,22 +138,22 @@ const MockSuite: React.FC<MockSuiteProps> = ({ activeContext, className }) => {
             {!activeModule && (
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6 animate-fade-in">
                     {/* Writing Module */}
-                    <div onClick={() => startTest('writing')} className="cursor-pointer group p-6 bg-slate-800/50 border border-slate-700 rounded-2xl hover:border-indigo-500 hover:bg-slate-800 transition-all">
-                        <div className="w-12 h-12 bg-indigo-900/50 rounded-xl flex items-center justify-center text-2xl mb-4 text-indigo-400 border border-indigo-500/30">✍️</div>
+                    <div onClick={() => startTest('writing')} onKeyDown={(e) => e.key === 'Enter' && startTest('writing')} role="button" tabIndex={0} className="cursor-pointer group p-6 bg-slate-800/50 border border-slate-700 rounded-2xl hover:border-indigo-500 hover:bg-slate-800 transition-all focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                        <div className="w-12 h-12 bg-indigo-900/50 rounded-xl flex items-center justify-center text-2xl mb-4 text-indigo-400 border border-indigo-500/30" aria-hidden="true">✍️</div>
                         <h3 className="font-bold text-slate-200 text-lg">Writing Task</h3>
                         <p className="text-xs text-slate-500 mt-2">Essay, Patient Note, or Case Analysis.</p>
                     </div>
 
                     {/* Speaking Module */}
-                    <div onClick={() => startTest('speaking')} className="cursor-pointer group p-6 bg-slate-800/50 border border-slate-700 rounded-2xl hover:border-teal-500 hover:bg-slate-800 transition-all">
-                        <div className="w-12 h-12 bg-teal-900/50 rounded-xl flex items-center justify-center text-2xl mb-4 text-teal-400 border border-teal-500/30">🎙️</div>
+                    <div onClick={() => startTest('speaking')} onKeyDown={(e) => e.key === 'Enter' && startTest('speaking')} role="button" tabIndex={0} className="cursor-pointer group p-6 bg-slate-800/50 border border-slate-700 rounded-2xl hover:border-teal-500 hover:bg-slate-800 transition-all focus:ring-2 focus:ring-teal-500 focus:outline-none">
+                        <div className="w-12 h-12 bg-teal-900/50 rounded-xl flex items-center justify-center text-2xl mb-4 text-teal-400 border border-teal-500/30" aria-hidden="true">🎙️</div>
                         <h3 className="font-bold text-slate-200 text-lg">Speaking Test</h3>
                         <p className="text-xs text-slate-500 mt-2">Interview, Anamnese, or Patient Encounter.</p>
                     </div>
 
                     {/* Reading Module */}
-                    <div onClick={() => startTest('reading')} className="cursor-pointer group p-6 bg-slate-800/50 border border-slate-700 rounded-2xl hover:border-amber-500 hover:bg-slate-800 transition-all">
-                        <div className="w-12 h-12 bg-amber-900/50 rounded-xl flex items-center justify-center text-2xl mb-4 text-amber-400 border border-amber-500/30">📖</div>
+                    <div onClick={() => startTest('reading')} onKeyDown={(e) => e.key === 'Enter' && startTest('reading')} role="button" tabIndex={0} className="cursor-pointer group p-6 bg-slate-800/50 border border-slate-700 rounded-2xl hover:border-amber-500 hover:bg-slate-800 transition-all focus:ring-2 focus:ring-amber-500 focus:outline-none">
+                        <div className="w-12 h-12 bg-amber-900/50 rounded-xl flex items-center justify-center text-2xl mb-4 text-amber-400 border border-amber-500/30" aria-hidden="true">📖</div>
                         <h3 className="font-bold text-slate-200 text-lg">Reading Comp.</h3>
                         <p className="text-xs text-slate-500 mt-2">Adaptive passages, Vignettes, or Data Interpretation.</p>
                     </div>
@@ -185,7 +185,7 @@ const MockSuite: React.FC<MockSuiteProps> = ({ activeContext, className }) => {
                                 <div className="flex-1 flex flex-col min-h-0">
                                     <div className="bg-slate-100 p-6 rounded-xl border border-slate-300 shadow-inner mb-6 text-slate-900 overflow-y-auto max-h-[300px]">
                                         <h4 className="text-xs font-bold text-slate-500 uppercase mb-3 border-b border-slate-200 pb-2">Exam Prompt</h4>
-                                        <div className="prose prose-sm prose-slate max-w-none" dangerouslySetInnerHTML={{ __html: marked.parse(prompt || '') }}></div>
+                                        <div className="prose prose-sm prose-slate max-w-none" dangerouslySetInnerHTML={{ __html: safeMarkdown(prompt || '') }}></div>
                                     </div>
                                     
                                     {activeModule !== 'reading' && (
@@ -231,7 +231,7 @@ const MockSuite: React.FC<MockSuiteProps> = ({ activeContext, className }) => {
                                         <h4 className="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2 border-b border-slate-200 pb-3">
                                             <span>🏆</span> Official Score Report
                                         </h4>
-                                        <div className="prose prose-sm prose-slate" dangerouslySetInnerHTML={{ __html: marked.parse(feedback) }}></div>
+                                        <div className="prose prose-sm prose-slate" dangerouslySetInnerHTML={{ __html: safeMarkdown(feedback) }}></div>
                                     </div>
                                 )}
                             </div>
